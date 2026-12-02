@@ -211,6 +211,7 @@ tr:hover td{background:var(--m03);}
       <div class="nav-tab" onclick="switchPanel('users',this)">Users</div>
       <div class="nav-tab" onclick="switchPanel('quiz-performance',this)">Quiz Performance</div>
       <div class="nav-tab" onclick="switchPanel('revenue',this)">Revenue</div>
+      <div class="nav-tab" onclick="switchPanel('passages',this)">Passages</div>
       <div class="nav-tab ai-tab" onclick="switchPanel('generate-papers',this)">✦ Generate Papers</div>
     </div>
     <div class="nav-right">
@@ -552,6 +553,58 @@ tr:hover td{background:var(--m03);}
           <button class="btn-secondary-sm" onclick="clearPaperForm()">Clear form</button>
           <span class="save-status" id="paperStatus"></span>
         </div>
+      </div>
+    </div>
+
+    <!-- READING PASSAGES -->
+    <div class="panel" id="panel-passages">
+      <div class="panel-header">
+        <div><div class="panel-title">Reading Passages</div><div class="panel-sub" id="passageCountLabel">Paste passages to use in comprehension tests and papers</div></div>
+      </div>
+      <div class="form-card">
+        <div class="form-section">
+          <div class="form-section-title">Passage details</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Name <span class="req">*</span></label>
+              <input class="form-input" type="text" id="rpTitle" placeholder="e.g. The Elephant's Child"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Author <span class="req">*</span></label>
+              <input class="form-input" type="text" id="rpAuthor" placeholder="e.g. Rudyard Kipling"/>
+            </div>
+            <div class="form-group full">
+              <label class="form-label">Source <span class="req">*</span></label>
+              <input class="form-input" type="text" id="rpSource" placeholder="Book, website or URL where the passage comes from"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">From grade</label>
+              <select class="form-select" id="rpGradeMin"><option value="">Any</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">To grade</label>
+              <select class="form-select" id="rpGradeMax"><option value="">Any</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+            </div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Passage text</div>
+          <div class="form-group full">
+            <textarea class="form-input" id="rpBody" rows="16" style="resize:vertical;line-height:1.5" placeholder="Paste the full passage here. Blank lines are kept as paragraph breaks."></textarea>
+            <div style="font-size:0.68rem;color:var(--m30);margin-top:6px" id="rpWordCount">0 words</div>
+          </div>
+        </div>
+        <div class="form-footer">
+          <button class="btn-submit" id="btnSavePassage" onclick="savePassage()">Save Passage →</button>
+          <button class="btn-secondary-sm" onclick="clearPassageForm()">Clear form</button>
+          <span class="save-status" id="passageStatus"></span>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:20px">
+        <table>
+          <thead><tr><th>Name</th><th>Author</th><th>Source</th><th>Grades</th><th>Words</th><th></th></tr></thead>
+          <tbody id="passagesBody"><tr class="loading-row"><td colspan="6">Loading…</td></tr></tbody>
+        </table>
       </div>
     </div>
 
@@ -988,6 +1041,7 @@ function switchPanel(name,btn){
   if(name==='users')loadUsers();
   if(name==='quiz-performance')loadQuizPerformance();
   if(name==='revenue')loadRevenue();
+  if(name==='passages')loadPassages();
 }
 
 async function loadDashboard(){
@@ -1460,6 +1514,58 @@ async function deletePaperRow(id,btn){
     allPapersAdmin=allPapersAdmin.filter(p=>p.id!==id);
     renderPapersTable(allPapersAdmin);loadDashboard();
   }catch(e){alert('Error: '+e.message);btn.textContent='Delete';}
+}
+
+// ════════════════════════════════════
+// READING PASSAGES
+// ════════════════════════════════════
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setPassageStatus(msg,type){const el=document.getElementById('passageStatus');el.textContent=msg;el.className=`save-status ${type}`;}
+function clearPassageForm(){
+  ['rpTitle','rpAuthor','rpSource','rpBody'].forEach(id=>{document.getElementById(id).value='';});
+  ['rpGradeMin','rpGradeMax'].forEach(id=>{document.getElementById(id).selectedIndex=0;});
+  updatePassageWordCount();
+}
+function updatePassageWordCount(){
+  const t=document.getElementById('rpBody').value.trim();
+  const n=t?t.split(/\s+/).length:0;
+  document.getElementById('rpWordCount').textContent=`${n} word${n!==1?'s':''}`;
+}
+document.getElementById('rpBody').addEventListener('input',updatePassageWordCount);
+async function savePassage(){
+  const title=document.getElementById('rpTitle').value.trim();
+  const author=document.getElementById('rpAuthor').value.trim();
+  const source=document.getElementById('rpSource').value.trim();
+  const body=document.getElementById('rpBody').value.replace(/\r\n/g,'\n').trim();
+  const gMin=document.getElementById('rpGradeMin').value;
+  const gMax=document.getElementById('rpGradeMax').value;
+  if(!title||!author||!source||!body){setPassageStatus('Please fill in name, author, source and the passage text.','err');return;}
+  if(gMin&&gMax&&parseInt(gMin)>parseInt(gMax)){setPassageStatus('"From grade" cannot be higher than "To grade".','err');return;}
+  const btn=document.getElementById('btnSavePassage');
+  btn.disabled=true;btn.textContent='Saving…';setPassageStatus('','');
+  try{
+    await sbFetch('reading_passages',{method:'POST',prefer:'return=minimal',body:JSON.stringify({title,author,source,body,grade_min:gMin?parseInt(gMin):null,grade_max:gMax?parseInt(gMax):null})});
+    setPassageStatus('✓ Passage saved!','ok');clearPassageForm();loadPassages();
+  }catch(e){setPassageStatus('Error: '+e.message,'err');console.error(e);}
+  finally{btn.disabled=false;btn.textContent='Save Passage →';}
+}
+async function loadPassages(){
+  const tbody=document.getElementById('passagesBody');
+  try{
+    const rows=await sbFetch('reading_passages?select=id,title,author,source,grade_min,grade_max,word_count&order=created_at.desc')||[];
+    document.getElementById('passageCountLabel').textContent=`${rows.length} passage${rows.length!==1?'s':''} saved`;
+    if(!rows.length){tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state">No passages yet.<p>Paste your first one above.</p></div></td></tr>`;return;}
+    tbody.innerHTML=rows.map(r=>{
+      const g=r.grade_min&&r.grade_max?(r.grade_min===r.grade_max?`Gr ${r.grade_min}`:`Gr ${r.grade_min}–${r.grade_max}`):r.grade_min?`Gr ${r.grade_min}+`:r.grade_max?`up to Gr ${r.grade_max}`:'Any';
+      return `<tr><td class="q-text-cell">${escHtml(r.title)}</td><td>${escHtml(r.author)}</td><td style="font-size:0.72rem;color:var(--m30);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.source)}">${escHtml(r.source)}</td><td>${g}</td><td>${r.word_count}</td><td><button class="btn-delete" onclick="deletePassage('${r.id}',this)">Delete</button></td></tr>`;
+    }).join('');
+  }catch(e){tbody.innerHTML=`<tr class="loading-row"><td colspan="6">Error loading. Has the reading_passages migration been applied?</td></tr>`;console.error(e);}
+}
+async function deletePassage(id,btn){
+  if(!confirm('Delete this passage? This cannot be undone.'))return;
+  btn.textContent='…';
+  try{await sbFetch(`reading_passages?id=eq.${id}`,{method:'DELETE'});loadPassages();}
+  catch(e){alert('Error: '+e.message);btn.textContent='Delete';}
 }
 
 // ════════════════════════════════════
