@@ -262,7 +262,7 @@ export default function HomePage() {
   const total = SETS[activeSet].questions.length
   const isLast = currentQ >= total - 1
 
-  const name = user?.fullName?.split(' ')[0] || 'there'
+  const name = user?.addressName || user?.fullName?.split(' ')[0] || 'there'
   const initial = user?.fullName?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || '?'
   const streak = user?.streakDays ?? 0
   const hr = new Date().getHours()

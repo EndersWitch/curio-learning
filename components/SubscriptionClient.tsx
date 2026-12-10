@@ -160,7 +160,7 @@ export default function SubscriptionClient() {
     }
   }
 
-  const firstName = (user?.fullName || '').split(' ')[0] || 'there'
+  const firstName = user?.addressName || (user?.fullName || '').split(' ')[0] || 'there'
   const isCancelled = subStatus === 'cancelled'
   const isPaymentFailed = subStatus === 'payment_failed'
   const endsAt = premiumEndsAt(expiresAt)

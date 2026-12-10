@@ -2,11 +2,19 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 import { sb } from '@/lib/supabase'
+import { addressName, type AddressAs, type Honorific, type Role } from '@/lib/address'
 
 export interface CurioUser {
   id: string
   email: string
   fullName: string
+  /** How curio greets them: "Mom", "Mrs Naidoo", "Teacher Sipho", "Thandi" */
+  addressName: string
+  role: Role | null
+  firstName: string | null
+  surname: string | null
+  honorific: Honorific | null
+  addressAs: AddressAs | null
   grade: string | null
   isPremium: boolean
   isFounder: boolean
@@ -46,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Always fetch fresh from DB — no stale data, nothing cached locally
     const { data: profile } = await sb
       .from('profiles')
-      .select('is_premium, is_founder, full_name, grade, xp_total, streak_days, streak_last_date, subscription_status, subscription_expires_at')
+      .select('is_premium, is_founder, full_name, role, first_name, surname, honorific, address_as, grade, xp_total, streak_days, streak_last_date, subscription_status, subscription_expires_at')
       .eq('id', userId)
       .single()
 
@@ -63,6 +71,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: userId,
         email,
         fullName,
+        addressName: addressName({ ...profile, full_name: fullName }) || fullName.split(' ')[0],
+        role: (profile?.role as Role) ?? null,
+        firstName: profile?.first_name ?? null,
+        surname: profile?.surname ?? null,
+        honorific: (profile?.honorific as Honorific) ?? null,
+        addressAs: (profile?.address_as as AddressAs) ?? null,
         grade: profile?.grade ?? null,
         isPremium: profile?.is_premium === true,
         isFounder: profile?.is_founder === true,

@@ -8,6 +8,8 @@ import { SegmentedControl } from '@/components/interior/segmented-control'
 import { FloatingLabelInput } from '@/components/interior/floating-label'
 import { PasswordStrength } from '@/components/interior/password-strength'
 import { LoadingButton } from '@/components/interior/loading-button'
+import { WhoAreYou, whoFields, type WhoValue } from '@/components/WhoAreYou'
+import { addressName } from '@/lib/address'
 
 function friendlyError(msg: string) {
   if (!msg) return 'Something went wrong. Please try again.'
@@ -46,11 +48,10 @@ export default function LoginPage() {
   const [loginEmail, setLoginEmail] = useState('')
   const [loginPw, setLoginPw] = useState('')
   const [rememberMe, setRememberMeState] = useState(true)
-  const [signupName, setSignupName] = useState('')
+  const [who, setWho] = useState<WhoValue>({ role: null, first: '', surname: '', honorific: null, addressAs: 'first', grade: '' })
   const [signupEmail, setSignupEmail] = useState('')
   const [signupPw, setSignupPw] = useState('')
   const [signupConfirm, setSignupConfirm] = useState('')
-  const [signupGrade, setSignupGrade] = useState('')
   const [forgotEmail, setForgotEmail] = useState('')
   const [confirmError, setConfirmError] = useState(false)
 
@@ -87,6 +88,18 @@ export default function LoginPage() {
 
   async function doSignup() {
     setAlert(null); setConfirmError(false)
+    if (!who.role) {
+      setAlert({ msg: 'Tell us who you are: learner, parent, teacher or family helper.', type: 'err' })
+      throw new Error('Missing role')
+    }
+    if (!who.first.trim()) {
+      setAlert({ msg: 'Please add your first name.', type: 'err' })
+      throw new Error('Missing name')
+    }
+    if (who.addressAs === 'title' && (!who.honorific || !who.surname.trim())) {
+      setAlert({ msg: 'Pick a title and add your surname, or choose another way for us to call you.', type: 'err' })
+      throw new Error('Missing title')
+    }
     if (!signupEmail || !signupPw) {
       setAlert({ msg: 'Please fill in your email and password.', type: 'err' })
       throw new Error('Missing fields')
@@ -104,13 +117,15 @@ export default function LoginPage() {
     const { error } = await sb.auth.signUp({
       email: signupEmail,
       password: signupPw,
-      options: { data: { full_name: signupName, grade: signupGrade } },
+      options: { data: whoFields(who) },
     })
     if (error) {
       setAlert({ msg: friendlyError(error.message), type: 'err' })
       throw error
     }
-    setSuccess({ title: `Welcome${signupName ? ', ' + signupName.split(' ')[0] : ''}!`, email: signupEmail })
+    const f = whoFields(who)
+    const greet = addressName(f)
+    setSuccess({ title: `Welcome${greet ? ', ' + greet : ''}!`, email: signupEmail })
   }
 
   async function doForgot() {
@@ -259,9 +274,7 @@ export default function LoginPage() {
           {/* SIGNUP */}
           {tab === 'signup' && !success && (
             <>
-              <div className="field">
-                <FloatingLabelInput label="Your name" value={signupName} onChange={setSignupName} />
-              </div>
+              <WhoAreYou value={who} onChange={setWho} />
               <div className="field">
                 <FloatingLabelInput label="Email address" type="email" value={signupEmail} onChange={setSignupEmail} />
               </div>
@@ -284,16 +297,6 @@ export default function LoginPage() {
                   invalid={confirmError}
                   trailing={<EyeToggle shown={showPw3} onToggle={() => setShowPw3(!showPw3)} />}
                 />
-              </div>
-              <div className="field">
-                <label className="field-label">Your grade</label>
-                <select className="field-input" value={signupGrade} onChange={(e) => setSignupGrade(e.target.value)}>
-                  <option value="">Select grade (optional)</option>
-                  {[4,5,6,7,8,9,10,11,12].map((g) => (
-                    <option key={g} value={String(g)}>Grade {g}{g === 12 ? ' (Matric)' : ''}</option>
-                  ))}
-                </select>
-                <div className="field-hint">Helps us show you the most relevant content.</div>
               </div>
               <LoadingButton ref={signupBtnRef} onAction={doSignup} pendingLabel="Creating account…" successLabel="Account created" errorLabel="Try again">
                 Create free account

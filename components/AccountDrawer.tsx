@@ -1,4 +1,5 @@
 'use client'
+import { WhoAreYou, whoFields, type WhoValue } from '@/components/WhoAreYou'
 
 import { useEffect, useState } from 'react'
 import { sb } from '@/lib/supabase'
@@ -10,7 +11,6 @@ import { LoadingButton } from '@/components/interior/loading-button'
 import { HoldToConfirm } from '@/components/interior/hold-to-confirm'
 import { Eye, EyeOff } from '@/components/icons'
 
-const GRADES = [4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 type Notice = { msg: string; type: 'ok' | 'err' } | null
 
@@ -82,8 +82,8 @@ export default function AccountDrawer({ open, onOpenChange }: { open: boolean; o
   const { user, loading: authLoading, refreshUser } = useAuth()
   const loading = authLoading && !user
 
-  const [name, setName] = useState('')
-  const [grade, setGrade] = useState('')
+  const [who, setWho] = useState<WhoValue>({ role: null, first: '', surname: '', honorific: null, addressAs: 'first', grade: '' })
+  const name = [who.first, who.surname].filter(Boolean).join(' ')
   const [currentEmail, setCurrentEmail] = useState('')
 
   const [newEmail, setNewEmail] = useState('')
@@ -101,8 +101,15 @@ export default function AccountDrawer({ open, onOpenChange }: { open: boolean; o
   // one source of truth for the account, no independent fetch here.
   useEffect(() => {
     if (!open || !user) return
-    setName(user.fullName || '')
-    setGrade(user.grade || '')
+    const parts = (user.fullName || '').trim().split(' ')
+    setWho({
+      role: user.role ?? 'student',
+      first: user.firstName ?? parts[0] ?? '',
+      surname: user.surname ?? parts.slice(1).join(' '),
+      honorific: user.honorific,
+      addressAs: user.addressAs ?? 'first',
+      grade: user.grade || '',
+    })
     setCurrentEmail(user.email || '')
     setNewEmail(user.email || '')
   }, [open, user])
@@ -111,11 +118,16 @@ export default function AccountDrawer({ open, onOpenChange }: { open: boolean; o
 
   async function saveDetails() {
     setDetailsNotice(null)
-    const trimmed = name.trim()
-    const { error } = await sb.auth.updateUser({ data: { full_name: trimmed, grade } })
+    if (!who.first.trim()) {
+      const err = new Error('Please add your first name.')
+      setDetailsNotice({ msg: err.message, type: 'err' }); throw err
+    }
+    const fields = whoFields(who)
+    const { error } = await sb.auth.updateUser({ data: fields })
     if (error) { setDetailsNotice({ msg: error.message, type: 'err' }); throw error }
     if (user?.id) {
-      await sb.from('profiles').update({ full_name: trimmed, grade }).eq('id', user.id)
+      const { error: pErr } = await sb.from('profiles').update(fields).eq('id', user.id)
+      if (pErr) { setDetailsNotice({ msg: pErr.message, type: 'err' }); throw pErr }
     }
     await refreshUser()
     setDetailsNotice({ msg: 'Details updated successfully!', type: 'ok' })
@@ -197,28 +209,7 @@ export default function AccountDrawer({ open, onOpenChange }: { open: boolean; o
 
           <Section title="Personal details">
             <AlertBanner notice={detailsNotice} />
-            <div className="mb-3">
-              <FloatingLabelInput label="Full name" value={name} onChange={setName} />
-            </div>
-            <div className="mb-4">
-              <label className="mb-1.5 block" style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'rgba(var(--ink-rgb),0.4)' }}>
-                Grade
-              </label>
-              <select
-                value={grade}
-                onChange={(e) => setGrade(e.target.value)}
-                style={{
-                  width: '100%', padding: '0.72rem 1rem', background: 'var(--paper-raised)',
-                  border: '1.5px solid rgba(var(--ink-rgb),0.15)', borderRadius: 4,
-                  fontFamily: 'var(--b)', fontSize: '0.85rem', color: 'var(--ink)',
-                }}
-              >
-                <option value="">Select grade</option>
-                {GRADES.map((g) => (
-                  <option key={g} value={String(g)}>Grade {g}{g === 12 ? ' (Matric)' : ''}</option>
-                ))}
-              </select>
-            </div>
+            <WhoAreYou value={who} onChange={setWho} />
             <LoadingButton onAction={saveDetails} successLabel="Saved" errorLabel="Couldn't save">
               Save changes
             </LoadingButton>
