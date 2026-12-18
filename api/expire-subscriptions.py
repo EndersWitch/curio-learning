@@ -30,8 +30,8 @@ def premium_accounts_due(now):
     cutoff = urllib.parse.quote(b.iso(now), safe="")
     return b.sb(
         "GET",
-        "profiles?is_premium=eq.true"
-        f"&or=(subscription_expires_at.is.null,subscription_expires_at.lt.{cutoff})"
+        "profiles?or=(is_premium.eq.true,millie_premium.eq.true)"
+        f"&and=(or(subscription_expires_at.is.null,subscription_expires_at.lt.{cutoff}))"
         f"&select={b.PROFILE_FIELDS}",
         prefer=None,
     ) or []
@@ -64,7 +64,7 @@ def run(dry_run=False):
         elif action == "revoke":
             entry["reason"] = detail
             if not dry_run:
-                b.patch_profile(profile["id"], {"is_premium": False, "subscription_status": "expired"})
+                b.patch_profile(profile["id"], {"is_premium": False, "millie_premium": False, "subscription_status": "expired"})
         else:
             entry["reason"] = detail
 

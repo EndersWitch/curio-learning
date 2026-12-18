@@ -7,9 +7,10 @@ import { useAuth } from '@/lib/auth-context'
 import { Check, FileText, PenLine, Brain, Zap } from '@/components/icons'
 import Bloom from '@/components/Bloom'
 import { longDay, premiumEndsAt } from '@/lib/billing'
+import PlanPicker from '@/components/PlanPicker'
+import { planByCode, PRODUCTS, type Product } from '@/lib/plans'
 
 const PAYSTACK_KEY = 'pk_live_6540061572fe506bdb52063847dedb801c38765b'
-const PLAN_CODE = 'PLN_rgv78ij4cj0ky3d'
 
 declare global {
   interface Window {
@@ -39,6 +40,7 @@ export default function SubscriptionClient() {
   const [cancelling, setCancelling] = useState(false)
   const [slotsLeft, setSlotsLeft] = useState<number | null>(null)
   const [subscribing, setSubscribing] = useState(false)
+  const [busyCode, setBusyCode] = useState<string | null>(null)
   const [subscribeLabel, setSubscribeLabel] = useState('Subscribe →')
   const [subscribeDone, setSubscribeDone] = useState(false)
   const [toast, setToastMsg] = useState<string | null>(null)
@@ -63,7 +65,7 @@ export default function SubscriptionClient() {
       setExpiresAt(data?.subscription_expires_at ?? null)
     }
 
-    if (!user?.isPremium) {
+    if (!(user?.isPremium || user?.milliePremium)) {
       const { data: slots } = await sb.from('founder_slots').select('total, claimed').eq('id', 1).single()
       if (slots) {
         const remaining = slots.total - slots.claimed
@@ -85,15 +87,16 @@ export default function SubscriptionClient() {
     setTimeout(() => setToastMsg(null), dur)
   }
 
-  function startUpgrade() {
+  function startUpgrade(planCode: string) {
     if (!user || !window.PaystackPop) return
     setSubscribing(true)
+    setBusyCode(planCode)
     setSubscribeLabel('Opening checkout…')
 
     const handler = window.PaystackPop.setup({
       key: PAYSTACK_KEY,
       email: user.email,
-      plan: PLAN_CODE,
+      plan: planCode,
       currency: 'ZAR',
       ref: 'curio_' + Date.now(),
       metadata: { user_id: user.id, custom_fields: [{ display_name: 'User ID', variable_name: 'user_id', value: user.id }] },
@@ -105,8 +108,9 @@ export default function SubscriptionClient() {
           tries++
           // Wait for an active subscription, not just is_premium — someone paying
           // after a failed renewal (or resubscribing) is already premium.
-          const { data } = await sb.from('profiles').select('is_premium, subscription_status').eq('id', user.id).single()
-          if (data?.is_premium && data?.subscription_status === 'active') {
+          const { data } = await sb.from('profiles').select('is_premium, millie_premium, plan_code, subscription_status').eq('id', user.id).single()
+          // Done once the webhook has switched on the plan they just bought
+          if ((data?.is_premium || data?.millie_premium) && data?.plan_code === planCode && data?.subscription_status === 'active') {
             if (pollRef.current) clearInterval(pollRef.current)
             await refreshUser()
             window.location.reload()
@@ -115,6 +119,7 @@ export default function SubscriptionClient() {
           if (tries > 12) {
             if (pollRef.current) clearInterval(pollRef.current)
             setSubscribing(false)
+            setBusyCode(null)
             setSubscribeDone(false)
             setSubscribeLabel('Subscribe →')
           }
@@ -122,6 +127,7 @@ export default function SubscriptionClient() {
       },
       onClose: () => {
         setSubscribing(false)
+        setBusyCode(null)
         setSubscribeDone(false)
         setSubscribeLabel('Subscribe →')
       },
@@ -165,7 +171,15 @@ export default function SubscriptionClient() {
   const isPaymentFailed = subStatus === 'payment_failed'
   const endsAt = premiumEndsAt(expiresAt)
   const endsLabel = endsAt && endsAt.getTime() > Date.now() ? longDay(endsAt) : 'today'
-  const payLabel = subscribeLabel === 'Subscribe →' ? 'Pay R49 now' : subscribeLabel
+  const hasAccess = Boolean(user && (user.isPremium || user.milliePremium))
+  const mine = planByCode(user?.planCode) // null for the original R49 curio plan
+  const myProduct: Product | null = mine?.product ?? (user?.isPremium ? (user?.milliePremium ? 'both' : 'curio') : user?.milliePremium ? 'millie' : null)
+  const myName = mine?.name ?? PRODUCTS.find((p) => p.id === myProduct)?.name ?? 'Premium'
+  const myPrice = mine ? `R${mine.price.toLocaleString('en-ZA').replace(/\u00a0/g, ',')} / ${mine.interval === 'monthly' ? 'month' : 'year'}` : 'R49 / month'
+  const myRenewPrice = mine ? myPrice.split(' / ')[0] : 'R49'
+  const payLabel = subscribeLabel === 'Subscribe →' ? `Pay ${myRenewPrice} now` : subscribeLabel
+  const retryCode = user?.planCode || PRODUCTS[0].founder.monthly.code!
+  const founderOn = slotsLeft !== null
 
   return (
     <>
@@ -186,7 +200,7 @@ export default function SubscriptionClient() {
 
       {ready && (
         <div style={{ paddingTop: '60px' }}>
-          {!(user && user.isPremium) ? (
+          {!hasAccess ? (
             <div>
               <section className="hero-free">
                 <div className="spread-deco o1" style={{ top: '-40px', right: '4%' }}>
@@ -195,7 +209,7 @@ export default function SubscriptionClient() {
                 <div className="spread-deco o1" style={{ bottom: '-30px', left: '4%' }}>
                   <Bloom size={160} />
                 </div>
-                <div className="sub-eyebrow">curio premium</div>
+                <div className="sub-eyebrow">curio + millie</div>
                 <h1 className="sub-hero-title">Papers get you started.<br /><span className="cy">This gets you through it.</span></h1>
                 <p className="sub-hero-sub">
                   Papers are always free. Premium unlocks <strong>every quiz level</strong> (about three in four are Premium) and takes the ads away. Bloom, our AI tutor, and Whizz, our practice-test maker, are part of Premium.
@@ -239,32 +253,25 @@ export default function SubscriptionClient() {
                     </div>
                     <div className="report-foot-cell">
                       <div className="report-price"><sup>R</sup>49<small>/mo</small></div>
-                      <div className="report-price-sub">founder pricing</div>
-                      {user ? (
-                        <button
-                          className="report-cta report-cta-pro"
-                          disabled={subscribing}
-                          onClick={startUpgrade}
-                          style={subscribeDone ? { background: 'var(--rust10)', color: 'var(--rust)' } : undefined}
-                        >
-                          {subscribeLabel}
-                        </button>
-                      ) : (
-                        <a href="/login?tab=signup" className="report-cta report-cta-pro">Subscribe →</a>
-                      )}
+                      <div className="report-price-sub">{founderOn ? 'founder pricing' : 'from R109/mo'}</div>
+                      <a href="#plans" className="report-cta report-cta-pro">See plans →</a>
                     </div>
                   </div>
                 </div>
-                <p className="sub-footnote">
-                  Cancel anytime · No hidden fees · ZAR incl. VAT
-                  {user && (
-                    <>
-                      <br />
-                      Already subscribed? <a href="#" onClick={(e) => { e.preventDefault(); window.location.reload() }}>Refresh page</a>
-                    </>
-                  )}
-                </p>
+                {user && (
+                  <p className="sub-footnote">
+                    Already subscribed? <a href="#" onClick={(e) => { e.preventDefault(); window.location.reload() }}>Refresh page</a>
+                  </p>
+                )}
               </div>
+              <PlanPicker
+                founder={founderOn}
+                signedIn={Boolean(user)}
+                busy={subscribing}
+                busyLabel={subscribeLabel}
+                busyCode={busyCode}
+                onChoose={startUpgrade}
+              />
             </div>
           ) : (
             <div>
@@ -274,16 +281,16 @@ export default function SubscriptionClient() {
                 </div>
                 {isPaymentFailed ? (
                   <>
-                    <div className="prem-badge is-failed"><div className="prem-badge-dot" /><span className="prem-badge-text">Premium · Payment failed</span></div>
+                    <div className="prem-badge is-failed"><div className="prem-badge-dot" /><span className="prem-badge-text">{myName} · Payment failed</span></div>
                     <h1 className="prem-title">Your payment didn&apos;t go through.</h1>
                     <p className="prem-sub">
-                      Premium stays on until <strong>{endsLabel}</strong>. Pay R49 now to keep every quiz level and no ads.
+                      Your {myName} plan stays on until <strong>{endsLabel}</strong>. Pay {myRenewPrice} now to keep it going.
                     </p>
                     <div className="renew-actions">
                       <button
                         className="report-cta report-cta-pro renew-cta"
                         disabled={subscribing}
-                        onClick={startUpgrade}
+                        onClick={() => startUpgrade(retryCode)}
                         style={subscribeDone ? { background: 'var(--rust10)', color: 'var(--rust)' } : undefined}
                       >
                         {payLabel}
@@ -293,16 +300,23 @@ export default function SubscriptionClient() {
                   </>
                 ) : (
                   <>
-                    <div className="prem-badge"><div className="prem-badge-dot" /><span className="prem-badge-text">Premium · Active</span></div>
+                    <div className="prem-badge"><div className="prem-badge-dot" /><span className="prem-badge-text">{myName} · Active</span></div>
                     <h1 className="prem-title">You&apos;re in, {firstName}.</h1>
-                    <p className="prem-sub">Full access to everything curio has to offer. Let&apos;s get to work.</p>
+                    <p className="prem-sub">{myProduct === 'millie' ? 'Millie is switched on. Your family fridge is ready.' : myProduct === 'both' ? 'Curio and Millie are both switched on. Let\'s get to work.' : 'Full access to everything curio has to offer. Let\'s get to work.'}</p>
                   </>
                 )}
                 <div className="quick-grid">
-                  <a href="/papers" className="premqa"><span className="premqa-icon"><FileText size={22} /></span><span className="premqa-lbl">Papers</span></a>
-                  <a href="/quiz" className="premqa"><span className="premqa-icon"><PenLine size={22} /></span><span className="premqa-lbl">Quiz</span></a>
-                  <a href="/whizz" className="premqa"><span className="premqa-icon"><Zap size={22} /></span><span className="premqa-lbl">Whizz</span></a>
-                  <a href="/bloom" className="premqa"><span className="premqa-icon"><Brain size={22} /></span><span className="premqa-lbl">Bloom</span></a>
+                  {user?.isPremium && (
+                    <>
+                      <a href="/papers" className="premqa"><span className="premqa-icon"><FileText size={22} /></span><span className="premqa-lbl">Papers</span></a>
+                      <a href="/quiz" className="premqa"><span className="premqa-icon"><PenLine size={22} /></span><span className="premqa-lbl">Quiz</span></a>
+                      <a href="/whizz" className="premqa"><span className="premqa-icon"><Zap size={22} /></span><span className="premqa-lbl">Whizz</span></a>
+                      <a href="/bloom" className="premqa"><span className="premqa-icon"><Brain size={22} /></span><span className="premqa-lbl">Bloom</span></a>
+                    </>
+                  )}
+                  {user?.milliePremium && (
+                    <a href="https://millie.expo.app" className="premqa"><span className="premqa-icon"><FileText size={22} /></span><span className="premqa-lbl">Open Millie</span></a>
+                  )}
                 </div>
               </section>
 
@@ -312,8 +326,8 @@ export default function SubscriptionClient() {
                     <div>
                       <div className="mem-plan-label">Your plan</div>
                       <div className="mem-plan-name">
-                        Curio Premium
-                        {user.isFounder && (
+                        {myName === 'Premium' ? 'Curio Premium' : myName}
+                        {user?.isFounder && (
                           <span className="founder-pill">
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 2 }}>
                               <path d="M12 2c1 3-2 4.5-2 7.5a2 2 0 0 0 4 0c1 1 2 2.5 2 4.5a6 6 0 1 1-12 0c0-4 3-5.5 3-9 0-1.2.5-2.2 1-3z" />
@@ -326,7 +340,7 @@ export default function SubscriptionClient() {
                     <div className={`mem-status${isPaymentFailed ? ' is-failed' : ''}`}><div className="mem-status-dot" />{isPaymentFailed ? 'Payment failed' : isCancelled ? 'Active · not renewing' : 'Active'}</div>
                   </div>
                   <div className="mem-body">
-                    <div className="mem-row"><span className="mem-row-k">Amount</span><span className="mem-row-v good">R49 / month</span></div>
+                    <div className="mem-row"><span className="mem-row-k">Amount</span><span className="mem-row-v good">{myPrice}</span></div>
                     <div className="mem-row">
                       <span className="mem-row-k">Billing</span>
                       <span className="mem-row-v">
@@ -334,7 +348,7 @@ export default function SubscriptionClient() {
                           ? `Premium ends ${endsLabel}`
                           : isCancelled
                           ? `Cancelled · access until ${expiresAt ? new Date(expiresAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }) : 'period end'}`
-                          : 'Monthly · auto-renews'}
+                          : mine?.interval === 'yearly' ? 'Yearly · auto-renews' : 'Monthly · auto-renews'}
                       </span>
                     </div>
                     <div className="mem-row">
@@ -343,8 +357,15 @@ export default function SubscriptionClient() {
                         {startedAt ? new Date(startedAt).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}
                       </span>
                     </div>
-                    <div className="mem-row"><span className="mem-row-k">Premium quiz levels</span><span className="mem-row-v good">Unlocked</span></div>
-                    <div className="mem-row"><span className="mem-row-k">Ads</span><span className="mem-row-v good">Off</span></div>
+                    {user?.isPremium && (
+                      <>
+                        <div className="mem-row"><span className="mem-row-k">Premium quiz levels</span><span className="mem-row-v good">Unlocked</span></div>
+                        <div className="mem-row"><span className="mem-row-k">Ads</span><span className="mem-row-v good">Off</span></div>
+                      </>
+                    )}
+                    {user?.milliePremium && (
+                      <div className="mem-row"><span className="mem-row-k">Millie</span><span className="mem-row-v good">Unlocked</span></div>
+                    )}
                   </div>
                   <div className="mem-foot">
                     {isCancelled ? (
@@ -355,7 +376,7 @@ export default function SubscriptionClient() {
                         <button
                           className="report-cta report-cta-pro"
                           disabled={subscribing}
-                          onClick={startUpgrade}
+                          onClick={() => startUpgrade(retryCode)}
                           style={subscribeDone ? { background: 'var(--rust10)', color: 'var(--rust)' } : undefined}
                         >
                           {subscribeLabel === 'Subscribe →' ? 'Resubscribe →' : subscribeLabel}
@@ -369,6 +390,17 @@ export default function SubscriptionClient() {
                   </div>
                 </div>
               </div>
+              {myProduct !== 'both' && !isCancelled && (
+                <PlanPicker
+                  founder={founderOn || Boolean(user?.isFounder)}
+                  signedIn
+                  current={myProduct}
+                  busy={subscribing}
+                  busyLabel={subscribeLabel}
+                  busyCode={busyCode}
+                  onChoose={startUpgrade}
+                />
+              )}
             </div>
           )}
         </div>

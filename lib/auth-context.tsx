@@ -16,7 +16,12 @@ export interface CurioUser {
   honorific: Honorific | null
   addressAs: AddressAs | null
   grade: string | null
+  /** curio Premium access */
   isPremium: boolean
+  /** Millie access (Millie or Both plan) */
+  milliePremium: boolean
+  /** Paystack plan code of the current paid plan */
+  planCode: string | null
   isFounder: boolean
   totalXp: number
   streakDays: number
@@ -54,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Always fetch fresh from DB — no stale data, nothing cached locally
     const { data: profile } = await sb
       .from('profiles')
-      .select('is_premium, is_founder, full_name, role, first_name, surname, honorific, address_as, grade, xp_total, streak_days, streak_last_date, subscription_status, subscription_expires_at')
+      .select('is_premium, millie_premium, plan_code, is_founder, full_name, role, first_name, surname, honorific, address_as, grade, xp_total, streak_days, streak_last_date, subscription_status, subscription_expires_at')
       .eq('id', userId)
       .single()
 
@@ -79,6 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         addressAs: (profile?.address_as as AddressAs) ?? null,
         grade: profile?.grade ?? null,
         isPremium: profile?.is_premium === true,
+        milliePremium: profile?.millie_premium === true,
+        planCode: profile?.plan_code ?? null,
         isFounder: profile?.is_founder === true,
         totalXp: profile?.xp_total ?? 0,
         streakDays: profile?.streak_days ?? 0,

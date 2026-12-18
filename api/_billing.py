@@ -24,13 +24,30 @@ SUPABASE_URL = "https://inmrsgujgfktapjnekjs.supabase.co"
 SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 PAYSTACK_SECRET = os.environ.get("PAYSTACK_SECRET_KEY", "")
 
-# Plans that grant curio Premium. Comma-separated env override for when
-# new plans (e.g. a bundle) are added.
-PLAN_CODES = {
-    c.strip() for c in os.environ.get("PAYSTACK_PLAN_CODES", "PLN_rgv78ij4cj0ky3d").split(",") if c.strip()
+# Every Paystack plan we sell: code -> (product, interval, price in cents).
+# product says what the plan unlocks: "curio" (curio Premium), "millie"
+# (Millie only) or "both". Founder and standard prices share the product.
+PLANS = {
+    # Curio
+    "PLN_rgv78ij4cj0ky3d": ("curio", "monthly", 4900),    # founder
+    "PLN_izkadjaauguz9i7": ("curio", "annually", 49000),  # founder yearly
+    "PLN_083uleepp190eig": ("curio", "monthly", 10900),   # standard
+    # Millie
+    "PLN_rwq3lwhinp9gr0v": ("millie", "monthly", 4900),   # founder
+    "PLN_5lpctcmaysiuerh": ("millie", "annually", 49000), # founder yearly
+    # Curio + Millie
+    "PLN_3tdesnmevm9vmxs": ("both", "monthly", 8900),     # founder
+    "PLN_a7qt0kceeu7xwkj": ("both", "annually", 89000),   # founder yearly
 }
-# Smallest charge (in cents) that counts as a Premium payment. Stops a
-# tampered checkout (e.g. R1 instead of R49) from unlocking Premium.
+# Extra plan codes (comma-separated env) are treated as curio Premium, the
+# old behaviour, so a plan added in the dashboard never silently fails.
+for _c in os.environ.get("PAYSTACK_PLAN_CODES", "").split(","):
+    _c = _c.strip()
+    if _c and _c not in PLANS:
+        PLANS[_c] = ("curio", "monthly", 4900)
+
+# Smallest charge (in cents) that counts as a payment at all. Stops a
+# tampered checkout (e.g. R1 instead of R49) from unlocking anything.
 MIN_AMOUNT_CENTS = int(os.environ.get("PREMIUM_MIN_AMOUNT_CENTS", "4900"))
 CURRENCY = "ZAR"
 
@@ -42,7 +59,7 @@ USER_AGENT = "curio-learning-billing/2.0"
 
 PROFILE_FIELDS = (
     "id,is_premium,is_founder,is_admin,subscription_status,"
-    "subscription_started_at,subscription_expires_at,"
+    "subscription_started_at,subscription_expires_at,millie_premium,plan_product,plan_code,"
     "paystack_customer_code,paystack_subscription_code,paystack_email_token"
 )
 
@@ -81,6 +98,13 @@ def add_one_month(dt):
     leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
     days = [31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
     return dt.replace(year=year, month=month, day=min(dt.day, days))
+
+
+def add_one_year(dt):
+    try:
+        return dt.replace(year=dt.year + 1)
+    except ValueError:  # 29 Feb
+        return dt.replace(year=dt.year + 1, day=28)
 
 
 # ── Supabase ─────────────────────────────────────────────────────────
@@ -234,8 +258,44 @@ def find_profile(data):
 
 # ── payment rules ────────────────────────────────────────────────────
 
+def _plan_obj(data):
+    plan = data.get("plan")
+    return plan if isinstance(plan, dict) else {}
+
+
+def plan_of(data):
+    """
+    What did this charge buy? Returns (product, interval, price_cents) or None
+    for a plan we don't sell. A charge with no plan at all is the old
+    single-plan checkout, so it counts as curio Premium.
+    """
+    plan = _plan_obj(data)
+    code = plan.get("plan_code")
+    if not code:
+        return ("curio", "monthly", MIN_AMOUNT_CENTS)
+    if code in PLANS:
+        return PLANS[code]
+    # Safety net for a mistyped code: recognise our own plan names.
+    name = (plan.get("name") or "").lower()
+    interval = (plan.get("interval") or "monthly").lower()
+    has_c, has_m = "curio" in name, "millie" in name
+    if has_c or has_m:
+        product = "both" if (has_c and has_m) else ("curio" if has_c else "millie")
+        return (product, "annually" if interval.startswith("annual") else "monthly", MIN_AMOUNT_CENTS)
+    return None
+
+
+def entitlement(product):
+    """The profile flags a product switches on (and off)."""
+    return {
+        "is_premium": product in ("curio", "both"),
+        "millie_premium": product in ("millie", "both"),
+        "plan_product": product,
+    }
+
+
 def premium_charge_problem(data):
-    """None if this charge.success should grant Premium, else the reason it shouldn't."""
+    """None if this charge.success should grant access, else the reason it shouldn't."""
     if data.get("status") != "success":
         return f"status {data.get('status')!r}"
     if (data.get("currency") or "").upper() != CURRENCY:
@@ -246,9 +306,11 @@ def premium_charge_problem(data):
         amount = 0
     if amount < MIN_AMOUNT_CENTS:
         return f"amount {amount} below {MIN_AMOUNT_CENTS}"
-    plan_code = (data.get("plan") or {}).get("plan_code") if isinstance(data.get("plan"), dict) else None
-    if plan_code and plan_code not in PLAN_CODES:
-        return f"plan {plan_code} is not a curio Premium plan"
+    found = plan_of(data)
+    if not found:
+        return f"plan {_plan_obj(data).get('plan_code')} is not one we sell"
+    if amount < found[2]:
+        return f"amount {amount} below the {found[2]} this plan costs"
     return None
 
 
@@ -256,7 +318,10 @@ def paid_through_from_charge(data):
     """When the period this charge paid for ends."""
     paid_at = parse_dt(data.get("paid_at") or data.get("paidAt")) or now_utc()
     npd = parse_dt(data.get("next_payment_date") or (data.get("subscription") or {}).get("next_payment_date"))
-    return npd if npd and npd > paid_at else add_one_month(paid_at)
+    if npd and npd > paid_at:
+        return npd
+    found = plan_of(data)
+    return add_one_year(paid_at) if found and found[1] == "annually" else add_one_month(paid_at)
 
 
 def decide_expiry(profile, sub, now, paystack_error=False):

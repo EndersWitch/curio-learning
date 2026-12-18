@@ -38,8 +38,10 @@ def handle_event(event_type, data):
         if current and current > paid_through:
             paid_through = current  # duplicate/out-of-order event: never shorten
 
+        product = b.plan_of(data)[0]
         patch = {
-            "is_premium": True,
+            **b.entitlement(product),
+            "plan_code": (data.get("plan") or {}).get("plan_code") if isinstance(data.get("plan"), dict) else None,
             "subscription_status": "active",
             "subscription_expires_at": b.iso(paid_through),
         }
@@ -54,7 +56,7 @@ def handle_event(event_type, data):
 
         b.patch_profile(profile["id"], patch)
         founder = profile.get("is_founder") or b.claim_founder_slot(profile["id"])
-        return f"premium until {patch['subscription_expires_at']} for {profile['id']} (founder={bool(founder)})"
+        return f"{product} until {patch['subscription_expires_at']} for {profile['id']} (founder={bool(founder)})"
 
     if event_type == "subscription.create":
         profile = b.find_profile(data)

@@ -2041,3 +2041,33 @@ body.has-paybar .bloom-composer { padding-bottom: 1rem; }
   .mtab-item span { font-size: 0.56rem; letter-spacing: 0; }
   .quick-grid { gap: 0.4rem; }
 }
+
+/* ── Plan picker (subscription page) ───────────────────────────── */
+.plans { max-width: 1040px; margin: 0 auto; padding: 0 2rem 5rem; }
+.plans-head { text-align: center; margin-bottom: 2rem; }
+.plans-title { font-family: var(--h); font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.02em; margin: 0.4rem 0 1.25rem; }
+.plans-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 100px; padding: 3px; background: var(--paper-raised); }
+.plans-toggle button { font-family: var(--h); font-size: 0.82rem; font-weight: 600; padding: 0.5rem 1.1rem; border-radius: 100px; color: var(--ink70); transition: background .15s, color .15s; min-height: 40px; }
+.plans-toggle button.on { background: var(--ink); color: var(--paper); }
+.plans-toggle button span { font-weight: 500; font-size: 0.7rem; margin-left: 0.35rem; opacity: 0.8; }
+.plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: stretch; }
+.plan { position: relative; display: flex; flex-direction: column; background: var(--paper-raised); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem 1.35rem 1.35rem; }
+.plan.featured { border: 2px solid var(--rust); }
+.plan-mark { position: absolute; top: -0.7rem; left: 1.35rem; background: var(--rust); color: var(--on-rust); font-family: var(--h); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.2rem 0.6rem; border-radius: 100px; }
+.plan-name { font-family: var(--h); font-size: 1.2rem; font-weight: 700; margin: 0; }
+.plan-tag { font-size: 0.82rem; color: var(--ink70); margin: 0.2rem 0 1rem; }
+.plan-price { display: flex; align-items: baseline; gap: 0.25rem; }
+.plan-amount { font-family: var(--h); font-size: 2.1rem; font-weight: 700; letter-spacing: -0.03em; }
+.plan-per { font-size: 0.85rem; color: var(--ink70); }
+.plan-was { font-size: 0.74rem; color: var(--ink70); min-height: 1.2em; margin: 0.15rem 0 1rem; }
+.plan-was s { color: var(--ink55); }
+.plan-list { list-style: none; padding: 0; margin: 0 0 1.25rem; display: grid; gap: 0.5rem; flex: 1; }
+.plan-list li { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.85rem; line-height: 1.4; }
+.plan-list li svg { flex: none; margin-top: 0.2rem; color: var(--moss); }
+.plan-have { text-align: center; font-family: var(--h); font-size: 0.82rem; font-weight: 600; color: var(--moss); padding: 0.7rem 0; }
+.plan .report-cta:disabled { opacity: 0.55; cursor: default; }
+@media (max-width: 860px) {
+  .plans { padding: 0 1.25rem 4rem; }
+  .plans-grid { grid-template-columns: 1fr; }
+  .plan.featured { order: -1; }
+}
