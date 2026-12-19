@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Millie · the school group, read for you</title>
+<meta name="description" content="Millie reads the school letters, WhatsApp notices and fixture lists for you, and pins every date, payment and thing to pack on one family calendar. Coming 1 January, built in South Africa.">
+<link rel="canonical" href="https://millie.curiolearning.co.za/">
+<meta property="og:title" content="Millie · the school group, read for you">
+<meta property="og:description" content="Every date, payment and form from school, on one family calendar. Coming 1 January.">
+<meta property="og:url" content="https://millie.curiolearning.co.za/">
+<meta property="og:locale" content="en_ZA">
+<meta name="theme-color" content="#1E5B43">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E5B43'/%3E%3Crect x='14' y='16' width='36' height='34' rx='3' fill='%23FBF6E3' transform='rotate(-5 32 33)'/%3E%3Ccircle cx='32' cy='16' r='7' fill='%23E8C15A' stroke='%23B8932E' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Shantell+Sans:wght@400;500&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blazer:#1E5B43; --blazer-dk:#164733; --fridge:#F2EFE7; --note:#FBF6E3; --paper:#fff;
+  --magnet:#E8C15A; --magnet-edge:#B8932E; --ink:#1B1D18; --ink-soft:#5B574B; --ink-faint:#9A9484;
+  --cream:#F3F1E8; --mist:#D7E3DB;
+  --apricot:#F6D2B4; --apricot-ink:#7A3F12; --sky:#C9DEEE; --sky-ink:#1F4C70; --sage:#D2E3CC; --sage-ink:#2F5A29; --rose:#F1CBD2; --rose-ink:#7C2438; --sand:#EADFC4; --sand-ink:#6B5518;
+  --display:'Bricolage Grotesque',system-ui,sans-serif; --hand:'Shantell Sans','Comic Sans MS',cursive; --body:'Work Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--blazer);line-height:1.5}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+.hero{background:var(--blazer);color:var(--cream);padding:20px 0 72px;position:relative;overflow:hidden}
+nav{display:flex;align-items:center;justify-content:space-between;padding:6px 0 0}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:28px;letter-spacing:-.8px;text-decoration:none;color:var(--cream)}
+.brand svg{width:36px;height:36px;display:block}
+.nav-pill{font-family:var(--display);font-size:13px;letter-spacing:.04em;text-transform:uppercase;background:var(--magnet);color:var(--ink);padding:7px 12px;border-radius:8px;transform:rotate(2deg)}
+.hero-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:56px;align-items:center;margin-top:64px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,6.4vw,4.4rem);line-height:.98;letter-spacing:-.045em;margin:0}
+.lede{font-size:1.1rem;line-height:1.6;color:var(--mist);max-width:34em;margin:22px 0 0}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:30px}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 22px;border-radius:14px;font-family:var(--display);font-size:1.02rem;letter-spacing:-.01em;text-decoration:none;background:var(--magnet);color:var(--ink);border:2px solid var(--magnet-edge)}
+.btn:hover{background:#efcd6e}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--magnet);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--cream);border-color:rgba(243,241,232,.45)}
+.btn.ghost:hover{background:rgba(243,241,232,.08)}
+.fridge{position:relative;padding:22px 8px 40px}
+.sticker{position:absolute;z-index:3;top:-18px;right:6px;transform:rotate(7deg);background:var(--magnet);color:var(--ink);border:2px solid var(--magnet-edge);border-radius:12px;padding:12px 16px;text-align:center;font-family:var(--display);line-height:1.05;box-shadow:0 0 0 4px var(--blazer)}
+.sticker b{display:block;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
+.sticker span{display:block;font-size:1.55rem;letter-spacing:-.03em;font-weight:800;margin-top:3px}
+.note{position:relative;background:var(--note);color:var(--ink);border-radius:6px;padding:30px 24px 20px;transform:rotate(-1.8deg);margin-right:46px;font-family:var(--hand);font-size:1.15rem;line-height:1.55;box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.note + .note{transform:rotate(1.4deg);margin:22px 0 0 40px;background:#F4EBC9}
+.note .mag{position:absolute;top:-10px;left:50%;margin-left:-11px;width:22px;height:22px;border-radius:50%;background:var(--magnet);border:1.5px solid var(--magnet-edge)}
+.note small{display:block;text-align:right;font-size:.95rem;color:var(--ink-soft);margin-top:6px}
+.badges{position:absolute;right:0;bottom:6px;display:flex;gap:4px}
+.badge{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-family:var(--display);font-size:1.15rem}
+.b1{background:var(--apricot);color:var(--apricot-ink);transform:rotate(-6deg)}
+.b2{background:var(--sky);color:var(--sky-ink);transform:rotate(5deg)}
+.body{background:var(--fridge);border-radius:32px 32px 0 0;padding:72px 0 8px;margin-top:-32px;position:relative}
+.sec{padding:0 0 64px}
+.kicker{font-family:var(--hand);font-size:1rem;color:var(--ink-soft);margin:0 0 8px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.04;letter-spacing:-.035em;margin:0 0 16px;max-width:18em}
+.sec p{color:var(--ink-soft);font-size:1.05rem;max-width:38em;margin:0 0 14px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.pull{background:var(--paper);border-radius:20px;padding:26px;font-family:var(--hand);font-size:1.12rem;line-height:1.6;color:var(--ink);position:relative;transform:rotate(1deg)}
+.pull .mag{position:absolute;top:-10px;left:28px;width:22px;height:22px;border-radius:50%;background:var(--magnet);border:1.5px solid var(--magnet-edge)}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{background:var(--paper);border-radius:20px;padding:22px}
+.feat .n{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-family:var(--display);font-size:1.2rem;transform:rotate(-4deg);margin-bottom:14px}
+.feat h3{font-family:var(--display);font-size:1.2rem;letter-spacing:-.025em;margin:0 0 6px;font-weight:800}
+.feat p{font-size:.95rem;margin:0;color:var(--ink-soft)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:2px solid var(--ink);margin-top:8px}
+.step{padding:22px 22px 0 0}
+.step + .step{padding-left:22px;border-left:1px solid rgba(27,29,24,.2)}
+.step b{font-family:var(--display);font-size:1.15rem;letter-spacing:-.02em;display:block;margin-bottom:6px}
+.step p{font-size:.97rem;margin:0}
+.price{background:var(--blazer);color:var(--cream);border-radius:28px;padding:40px;display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center;position:relative}
+.price h2{color:var(--cream);margin-bottom:12px}
+.price p{color:var(--mist)}
+.price .tiny{font-size:.88rem;color:#b9cdc1;margin-top:10px}
+.price ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.price li{display:flex;gap:10px;font-size:.98rem;color:var(--cream)}
+.price li::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--magnet);margin-top:8px}
+.fine{text-align:center;padding:8px 0 56px;color:var(--ink-faint);font-size:.88rem}
+.links{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.links a{color:var(--ink-soft);font-weight:600;font-size:.9rem;text-decoration:none}
+.links a:hover{text-decoration:underline}
+@media (prefers-reduced-motion:no-preference){
+  .note,.sticker{animation:settle .7s ease-out both}
+  .note + .note{animation-delay:.12s}
+  @keyframes settle{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+}
+@media (max-width:860px){
+  .hero-grid,.who,.price{grid-template-columns:1fr}
+  .hero-grid{gap:44px;margin-top:40px}
+  .feats{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .step,.step + .step{padding:18px 0;border-left:0;border-top:1px solid rgba(27,29,24,.2)}
+  .step:first-child{border-top:0}
+  .price{padding:28px 22px}
+  .note{margin-right:20px}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/" aria-label="Millie">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="13" y="15" width="38" height="36" rx="3" fill="#FBF6E3" transform="rotate(-5 32 33)"/><circle cx="32" cy="15" r="7" fill="#E8C15A" stroke="#B8932E" stroke-width="2"/></svg>
+        millie
+      </a>
+      <span class="nav-pill">Coming 1 January</span>
+    </nav>
+
+    <div class="hero-grid">
+      <div>
+        <h1>The school group, read for you.</h1>
+        <p class="lede">Share the WhatsApp notice, snap the letter, drop in the fixture list. Millie pulls out every date, payment, form and thing to pack, and puts it on one family calendar you both share.</p>
+        <div class="cta-row">
+          <a class="btn" href="mailto:hello@curiolearning.co.za?subject=Tell%20me%20when%20Millie%20opens&body=Hi%2C%20please%20let%20me%20know%20when%20Millie%20opens.">Tell me when she opens</a>
+          <a class="btn ghost" href="https://www.curiolearning.co.za/subscription#plans">See founder pricing</a>
+        </div>
+      </div>
+
+      <div class="fridge">
+        <div class="sticker"><b>Coming</b><span>1 January</span></div>
+        <div class="note"><i class="mag"></i>Tomorrow: Liv has hockey at 14:00 (Thandi’s taking). Sam needs R20 for civvies. Pack tonight.<small>— M</small></div>
+        <div class="note"><i class="mag"></i>Term 2 fees due Friday. R2 450 for Sam, R1 980 for Liv.<small>— M</small></div>
+        <div class="badges" aria-hidden="true"><span class="badge b1">L</span><span class="badge b2">S</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="body">
+  <div class="wrap">
+
+    <section class="sec who">
+      <div>
+        <p class="kicker">So, who is Millie?</p>
+        <h2>The one who reads the school group so you don’t have to.</h2>
+        <p>Every parent knows the pile: a hundred WhatsApp messages, a letter at the bottom of the bag, a fixture list that changed twice. The date you needed was in there somewhere.</p>
+        <p>Millie is a family organiser made for South African parents. She reads all of it, keeps the dates, payments and forms straight, and tells you the night before what tomorrow needs. Think of her as the fridge door, if the fridge door could read.</p>
+      </div>
+      <div class="pull">
+        <i class="mag"></i>
+        “What do I still have to pay this month?”<br>
+        “Dentist Thursday 3pm for Sam.”<br>
+        “Thandi is doing the Saturday lift.”<br><br>
+        Plain words in, a tidy calendar out.
+      </div>
+    </section>
+
+    <section class="sec">
+      <p class="kicker">What she does</p>
+      <h2>Five things, done quietly.</h2>
+      <div class="feats">
+        <div class="feat"><div class="n" style="background:var(--apricot);color:var(--apricot-ink)">1</div><h3>Reads anything</h3><p>School letters, WhatsApp screenshots, the PDF of the term planner, sports fixture lists. Up to a whole year of dates in one go.</p></div>
+        <div class="feat"><div class="n" style="background:var(--sky);color:var(--sky-ink)">2</div><h3>Shared with whoever helps</h3><p>Your partner, your ex, granny, the au pair. Everyone sees the same fridge, and you can see who is doing which lift.</p></div>
+        <div class="feat"><div class="n" style="background:var(--sage);color:var(--sage-ink)">3</div><h3>The night-before list</h3><p>At 19:30 Millie sends tomorrow: what is on, what to pack, who is driving. On Sundays, the week ahead.</p></div>
+        <div class="feat"><div class="n" style="background:var(--rose);color:var(--rose-ink)">4</div><h3>Works on WhatsApp</h3><p>Forward a message to Millie’s number and she pins it. Ask her to move or remove something the same way.</p></div>
+        <div class="feat"><div class="n" style="background:var(--sand);color:var(--sand-ink)">5</div><h3>Knows the SA school year</h3><p>2027 terms, school holidays and public holidays are already in, with countdowns to the next break.</p></div>
+        <div class="feat" style="background:var(--note)"><div class="n" style="background:var(--magnet);color:var(--ink)">+</div><h3>Nothing to install first</h3><p>She runs in your browser and sits on your home screen like any app. Android gets a download too.</p></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <p class="kicker">How it works</p>
+      <h2>Forward it. She reads it. It’s on the fridge.</h2>
+      <div class="steps">
+        <div class="step"><b>1. Send</b><p>Forward the message on WhatsApp, snap the letter, or drop in the PDF.</p></div>
+        <div class="step"><b>2. Millie reads</b><p>Dates, amounts, forms and kit lists are pulled out and matched to the right child.</p></div>
+        <div class="step"><b>3. You’re sorted</b><p>It lands on the shared calendar, and a reminder arrives before it matters.</p></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="price">
+        <div>
+          <h2>Founder pricing, from R49 a month.</h2>
+          <p>The basics are free. Reading letters, asking Millie and the WhatsApp number come with a plan, and founders keep their price for as long as they stay.</p>
+          <p class="tiny">Plans open when Millie launches on 1 January.</p>
+        </div>
+        <ul>
+          <li>Family sharing, adding dates by hand and reminders: free</li>
+          <li>A small taster of reading and asking: free</li>
+          <li>Reading, asking and WhatsApp: a Millie plan</li>
+          <li>Curio and Millie together: one cheaper plan</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="fine">
+      <div class="links">
+        <a href="https://www.curiolearning.co.za/privacy">Privacy</a>
+        <a href="https://www.curiolearning.co.za/terms">Terms</a>
+        <a href="mailto:hello@curiolearning.co.za?subject=Millie">hello@curiolearning.co.za</a>
+        <a href="https://millie.expo.app">Already invited? Open Millie</a>
+      </div>
+      Made in South Africa by curio learning.
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -10,7 +10,13 @@ const nextConfig = {
     ],
   },
   async rewrites() {
-    return [
+    return {
+      // Millie's own front door: millie.curiolearning.co.za shows her page at the root
+      beforeFiles: [
+        { source: '/', has: [{ type: 'host', value: 'millie.curiolearning.co.za' }], destination: '/millie-site/index.html' },
+        { source: '/millie', destination: '/millie-site/index.html' },
+      ],
+      afterFiles: [
       // Clean URLs → static HTML files in /public (internal tools only)
       { source: '/admin', destination: '/admin.html' },
       { source: '/formatter', destination: '/formatter.html' },
@@ -29,7 +35,8 @@ const nextConfig = {
       { source: '/tools/algebra-tiles/:page(about|privacy|factor|multiply|solve|play)', destination: '/tools/algebra-tiles/:page.html' },
       // Everything else (subjects, papers, subscription, contact, privacy,
       // terms, deeplearn) is now a real Next.js route (app/**).
-    ]
+      ],
+    }
   },
   async redirects() {
     return [

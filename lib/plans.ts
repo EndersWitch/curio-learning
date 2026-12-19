@@ -22,6 +22,14 @@ export interface ProductInfo {
   standard: Record<Interval, PlanPrice>
 }
 
+/** Millie is not on sale yet. Set NEXT_PUBLIC_MILLIE_LIVE=true on Vercel (and redeploy) at launch. */
+export const MILLIE_LIVE = process.env.NEXT_PUBLIC_MILLIE_LIVE === 'true'
+export const MILLIE_LAUNCH_LABEL = '1 January'
+
+export function comingSoon(id: Product): boolean {
+  return !MILLIE_LIVE && id !== 'curio'
+}
+
 export const PRODUCTS: ProductInfo[] = [
   {
     id: 'curio',

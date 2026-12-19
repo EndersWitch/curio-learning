@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Check } from '@/components/icons'
-import { PRODUCTS, type Interval, type PlanPrice, type Product } from '@/lib/plans'
+import { PRODUCTS, MILLIE_LAUNCH_LABEL, comingSoon, type Interval, type PlanPrice, type Product } from '@/lib/plans'
 
 interface Props {
   /** Founder pricing still on offer */
@@ -45,9 +45,11 @@ export default function PlanPicker({ founder, current, signedIn, busy, busyLabel
           const covered = current === 'both' && p.id !== 'both'
           const featured = p.id === 'both'
           const plan: PlanPrice = tier
+          const soon = comingSoon(p.id)
           const opening = busy && busyCode === plan.code
           return (
-            <article className={`plan${featured ? ' featured' : ''}`} key={p.id}>
+            <article className={`plan${featured ? ' featured' : ''}${soon ? ' soon' : ''}`} key={p.id}>
+              {soon && <span className="plan-sticker" aria-hidden="true">Coming<br />{MILLIE_LAUNCH_LABEL}</span>}
               {featured && <span className="plan-mark">saves the most</span>}
               <h3 className="plan-name">{p.name}</h3>
               <p className="plan-tag">{p.tagline}</p>
@@ -69,7 +71,9 @@ export default function PlanPicker({ founder, current, signedIn, busy, busyLabel
                   <li key={f}><Check size={13} /> <span>{f}</span></li>
                 ))}
               </ul>
-              {owned || covered ? (
+              {soon ? (
+                <button className="report-cta report-cta-free" disabled>Coming soon</button>
+              ) : owned || covered ? (
                 <div className="plan-have">{owned ? 'Your current plan' : 'Included in your plan'}</div>
               ) : !signedIn ? (
                 <a href="/login?tab=signup" className="report-cta report-cta-pro">Create an account</a>
