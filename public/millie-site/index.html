@@ -56,6 +56,11 @@ h1{font-size:clamp(3.1rem,7.4vw,6rem);line-height:.93;letter-spacing:-.055em}
 .btn:hover{background:#EFCD6E}
 .textlink{font-weight:600;color:var(--cream);text-underline-offset:5px;text-decoration-thickness:2px}
 .textlink:hover{text-decoration-color:var(--magnet)}
+.sticker{display:inline-block;background:var(--magnet);color:var(--ink);border:2px solid var(--magnet-edge);border-radius:12px;padding:11px 18px 12px;transform:rotate(-3deg);font-family:var(--display);line-height:1;margin-bottom:30px}
+.sticker small{display:block;font-weight:700;font-size:.86rem;letter-spacing:-.005em}
+.sticker strong{display:block;font-weight:800;font-size:clamp(1.6rem,3.6vw,2.2rem);letter-spacing:-.045em;margin-top:5px}
+.sticker em{display:block;font-style:normal;font-weight:700;font-size:.9rem;margin-top:6px}
+.preview{font-family:var(--hand);font-size:.95rem;color:var(--ink-soft);padding:2px 4px 0}
 .when{margin-top:26px;font-family:var(--hand);font-size:1rem;color:var(--mist)}
 
 .door{background:var(--fridge);color:var(--ink);border-radius:26px;padding:16px;display:grid;gap:14px;min-width:0}
@@ -102,22 +107,24 @@ mark{background:transparent;color:inherit;border-radius:3px;padding:0 2px;margin
         <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="13" y="15" width="38" height="36" rx="3" fill="#FBF6E3" transform="rotate(-5 32 33)"/><circle cx="32" cy="15" r="7" fill="#E8C15A" stroke="#B8932E" stroke-width="2"/></svg>
         millie
       </a>
-      <a class="open" href="https://millie.expo.app">Open the app</a>
+      <a class="open" href="https://millie.expo.app"><span data-pre>Already invited? Open Millie</span><span data-post hidden>Open the app</span></a>
     </nav>
 
     <div class="hero-grid">
       <div>
+        <div class="sticker" data-pre><small>Not open yet</small><strong>Coming 1 January</strong><em id="days"></em></div>
         <h1>The school notices, read for you.</h1>
-        <p class="lede">Forward the WhatsApp notice, snap the letter, drop in the fixture list. Millie pulls out every date, payment, form and thing to pack, and pins it to one calendar the whole family shares.</p>
+        <p class="lede">Forward the WhatsApp notice, snap the letter, drop in the fixture list. <span data-pre>Millie will pull out every date, payment, form and thing to pack, and pin it to one calendar the whole family shares.</span><span data-post hidden>Millie pulls out every date, payment, form and thing to pack, and pins it to one calendar the whole family shares.</span></p>
         <div class="cta-row">
           <a class="btn" data-pre href="mailto:hello@curiolearning.co.za?subject=Tell%20me%20when%20Millie%20opens&body=Hi%2C%20please%20let%20me%20know%20when%20Millie%20opens.">Tell me when she opens</a>
           <a class="btn" data-post hidden href="https://millie.expo.app">Open Millie</a>
           <a class="textlink" href="https://www.curiolearning.co.za/subscription#plans">See founder pricing</a>
         </div>
-        <p class="when" id="when">Opens 1 January. Built in South Africa.</p>
+        <p class="when" id="when">Nothing to download yet. Built in South Africa.</p>
       </div>
 
       <div class="door" id="door">
+        <div class="preview"><span data-pre>A preview of how she will work from 1 January</span><span data-post hidden>How it works</span></div>
         <div class="chat">
           <div class="chat-h">Gr 4 Parents 2027 <span>example group, invented names</span></div>
           <div class="msgs">
@@ -195,7 +202,7 @@ mark{background:transparent;color:inherit;border-radius:3px;padding:0 2px;margin
 </style>
 <section class="does">
   <div class="wrap">
-    <h2>Five things, done quietly.</h2>
+    <h2><span data-pre>Five things she’ll do, quietly.</span><span data-post hidden>Five things, done quietly.</span></h2>
     <ol class="list">
       <li><span class="n">1</span><h3>Reads what you hand her</h3><p>Forwarded WhatsApp messages, school letters, screenshots, the term planner PDF, sports fixture lists. A whole year of dates in one go.</p><span class="eg">Fixture list in, every match on the calendar.</span></li>
       <li><span class="n">2</span><h3>Shared with whoever helps</h3><p>Your partner, your ex, granny, the au pair. Everyone sees the same fridge, and who is doing which lift.</p><span class="eg">Saturday lift: Thandi.</span></li>
@@ -226,7 +233,7 @@ mark{background:transparent;color:inherit;border-radius:3px;padding:0 2px;margin
     <div>
       <div class="clock" aria-hidden="true">19:30</div>
       <h2>Tomorrow, in one message.</h2>
-      <p class="txt">Every evening, at 19:30 unless you pick another time, Millie sends what is on tomorrow, what to pack and who is driving. On Sundays she sends the week ahead.</p>
+      <p class="txt"><span data-pre>Every evening, at 19:30 unless you pick another time, Millie will send what is on tomorrow, what to pack and who is driving. On Sundays she will send the week ahead.</span><span data-post hidden>Every evening, at 19:30 unless you pick another time, Millie sends what is on tomorrow, what to pack and who is driving. On Sundays she sends the week ahead.</span></p>
     </div>
     <div class="stack">
       <div class="big">Tomorrow: Liv and Sam have hockey at 14:00, full kit. Thandi is driving, back by 16:30. Pack tonight.<small>— M</small></div>
@@ -304,8 +311,9 @@ mark{background:transparent;color:inherit;border-radius:3px;padding:0 2px;margin
   <div class="wrap qs-grid">
     <h2>What parents ask first.</h2>
     <dl>
+      <div data-pre><dt>When can I use Millie?</dt><dd>From 1 January 2027. Until then there is nothing to download or sign up for. Use “Tell me when she opens” above and we’ll let you know when she’s ready.</dd></div>
       <div><dt>Can Millie read my school WhatsApp group?</dt><dd>No. WhatsApp doesn’t let apps see inside your chats. You forward the messages that matter to Millie’s number, or share a screenshot, a photo of a letter or a PDF in the app. She reads those and nothing else.</dd></div>
-      <div><dt>Do I have to install anything?</dt><dd>No. On iPhone, open Millie in Safari, tap Share, then Add to Home Screen. On Android, download the app, or use Install app in Chrome.</dd></div>
+      <div><dt>Do I have to install anything?</dt><dd><span data-pre>Not when she opens, no. On iPhone you will open Millie in Safari, tap Share, then Add to Home Screen. On Android you will download the app, or use Install app in Chrome.</span><span data-post hidden>No. On iPhone, open Millie in Safari, tap Share, then Add to Home Screen. On Android, download the app, or use Install app in Chrome.</span></dd></div>
       <div><dt>Is it only for WhatsApp messages?</dt><dd>No. Letters, screenshots, PDFs and fixture lists all work. Forwarding on WhatsApp is just the quickest way to hand her something.</dd></div>
       <div><dt>What if I never pay?</dt><dd>The basics stay free: adding dates by hand, reminders, the calendar link and family sharing. Reading letters, asking Millie and the WhatsApp number need a plan once the small free taster is used up.</dd></div>
     </dl>
@@ -360,7 +368,7 @@ mark{background:transparent;color:inherit;border-radius:3px;padding:0 2px;margin
     when.textContent='Open now. Built in South Africa.';
   }else{
     var d=Math.ceil((opens-now)/864e5);
-    when.textContent=d<=1?'Opens tomorrow. Built in South Africa.':'Opens 1 January, in '+d+' days. Built in South Africa.';
+    document.getElementById('days').textContent=d<=1?'Tomorrow':d+' days to go';
   }
 })();
 </script>
